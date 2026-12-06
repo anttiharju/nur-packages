@@ -18,9 +18,9 @@ jobs:
           - nixpkgs: unstable
             runner: ubuntu-latest
           - nixpkgs: unstable
-            runner: macos-26
+            runner: macos-latest
           - nixpkgs: "26.11"
-            runner: macos-26
+            runner: macos-latest
     runs-on: ${{ matrix.runner }}
     env:
       # Set this to notify the global nur package registry that changes are
