@@ -7,14 +7,14 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "relcheck";
-  version = "2.0.3";
-  revision = "394413b8e2ac02469e3ba7c6080f1fe168beef0c";
+  version = "2.0.4";
+  revision = "eddfb9b16cf4171bbaee32cf397cca1810866a0b";
 
   src = fetchFromGitHub {
     owner = "anttiharju";
     repo = "relcheck";
     rev = revision;
-    hash = "sha256-wQMA+7u0iTCgN0xN41QDz5YL1t/rnOktNEHBHylgiJA=";
+    hash = "sha256-kCa/pPpTxAQrTnj8xann2nG23lOpOaAqm304wKM+rPM=";
   };
 
   cargoLock = {
