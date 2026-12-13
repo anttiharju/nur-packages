@@ -7,13 +7,13 @@
 rustPlatform.buildRustPackage rec {
   pname = "gitvim";
   version = "0.1.0";
-  revision = "4fe7c1b66b5f9d0639d893080ea55d9753b82d09";
+  revision = "a081da4c4ed455f2091f37d89e0fffa22875e563";
 
   src = fetchFromGitHub {
     owner = "anttiharju";
     repo = "gitvim";
     rev = revision;
-    hash = "sha256-tQCAZPXOxkuQnIkdx7IqZ+JZvlLENwP7yG9nyVv74ag=";
+    hash = "sha256-8yWUBQWNG4/+rcARGWvcq8JCu0q/Ydc4xZ2eF3T9BL4=";
   };
 
   cargoLock = {
