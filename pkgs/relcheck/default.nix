@@ -1,40 +1,37 @@
 {
   lib,
-  buildGoModule,
+  rustPlatform,
   fetchFromGitHub,
   gitMinimal,
-  makeWrapper,
 }:
 
-buildGoModule rec {
+rustPlatform.buildRustPackage rec {
   pname = "relcheck";
-  version = "1.8.22";
-  revision = "2e1b6227cf2dc56f2befe67f47a8b08e1a5306e0";
+  version = "2.0.0";
+  revision = "d173a756597ec6fc5b34d1d2b7513c19248df37a";
 
   src = fetchFromGitHub {
     owner = "anttiharju";
     repo = "relcheck";
     rev = revision;
-    hash = "sha256-rvcv23cUMGTDMCNdrDlSPKSo2nveEE4uUWTNrP2auts=";
+    hash = "sha256-TfYak1VxBqDNR4MwB/KuUzOJL3x6UzRG9Gk6a60fyGQ=";
   };
 
-  vendorHash = null;
+  cargoLock = {
+    lockFile = ./Cargo.lock;
+  };
 
-  nativeBuildInputs = [ makeWrapper ];
+  cargoBuildFlags = [ "--all-features" ];
+  nativeCheckInputs = [ gitMinimal ];
 
-  postInstall = ''
-    wrapProgram "$out/bin/relcheck" \
-      --prefix PATH : ${lib.makeBinPath [ gitMinimal ]}
+  postPatch = ''
+    substituteInPlace Cargo.toml --replace-fail \
+      $'[package]\n' \
+      $'[package]\nversion = "${version}"\n'
+    substituteInPlace Cargo.lock "$cargoDepsCopy/Cargo.lock" --replace-fail \
+      $'name = "relcheck"\nversion = "0.0.0"' \
+      $'name = "relcheck"\nversion = "${version}"'
   '';
-
-  ldflags = [
-    "-s"
-    "-w"
-    "-buildid=nix-${version}"
-    "-X main.revision=${revision}"
-    "-X main.version=${version}"
-    "-X main.time=2026-04-12T10:04:28Z"
-  ];
 
   meta = {
     homepage = "https://anttiharju.dev/relcheck";
