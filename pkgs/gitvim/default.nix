@@ -6,14 +6,14 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "gitvim";
-  version = "0.1.2";
-  revision = "9e1a20172216056dbabb25adb61c9e2bdbf1b96f";
+  version = "0.2.0";
+  revision = "0b32ae752421d5f1b2ae5d8e38a78443a676a06c";
 
   src = fetchFromGitHub {
     owner = "anttiharju";
     repo = "gitvim";
     rev = revision;
-    hash = "sha256-8+mVgMQky7smdJLd0+L3FBRAlOPfjUkfLAaQoTGJUmQ=";
+    hash = "sha256-7BVoPf3NfC01Ii4CFQ+y3rJPW1JrWWrKNsm/3QRI6vQ=";
   };
 
   cargoLock = {
@@ -29,6 +29,10 @@ rustPlatform.buildRustPackage rec {
     substituteInPlace Cargo.lock "$cargoDepsCopy/Cargo.lock" --replace-fail \
       $'name = "gitvim"\nversion = "0.0.0"' \
       $'name = "gitvim"\nversion = "${version}"'
+  '';
+
+  postInstall = ''
+    ln -s "gitvim" "$out/bin/vim"
   '';
 
   meta = {
