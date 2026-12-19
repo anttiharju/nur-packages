@@ -1,4 +1,4 @@
-name: Package
+name: Publish
 on:
   workflow_dispatch:
     inputs:
@@ -22,7 +22,7 @@ env:
   version: ${{ inputs.version }}
 
 jobs:
-  update:
+  publish:
     name: ${{ inputs.package }}
     runs-on: ubuntu-latest
     environment: release
@@ -52,8 +52,7 @@ jobs:
           path: nur-packages
           token: ${{ steps.bot.outputs.token }}
           persist-credentials: true
-      - name: Update flake inputs
-        working-directory: nur-packages
+      - working-directory: nur-packages
         env:
           NIX_CONFIG: "access-tokens = github.com=${{ github.token }}"
         run: nix flake update
@@ -62,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/nur-packages/pkgs/$package"
-      - name: Publish package
+      - name: Publish ${{ inputs.package }}
         working-directory: nur-packages
         env:
           GIT_AUTHOR_NAME: "anttiharju[bot]"
