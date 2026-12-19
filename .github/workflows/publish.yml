@@ -2,7 +2,7 @@ name: Publish
 on:
   workflow_dispatch:
     inputs:
-      package:
+      repository:
         description: Source repository
         type: string
         required: true
@@ -18,23 +18,23 @@ concurrency:
 permissions: {}
 
 env:
-  package: ${{ inputs.package }}
+  package: ${{ inputs.repository }}
   version: ${{ inputs.version }}
 
 jobs:
   publish:
-    name: ${{ inputs.package }}
+    name: ${{ inputs.repository }}
     runs-on: ubuntu-latest
     environment: publish
     permissions:
       contents: read
     container:
-      image: ghcr.io/${{ github.repository_owner }}/${{ inputs.package }}-ci:latest
+      image: ghcr.io/${{ github.repository_owner }}/${{ inputs.repository }}-ci:latest
     steps:
-      - name: Checkout ${{ inputs.package }}
+      - name: Checkout ${{ inputs.repository }}
         uses: actions/checkout@v7
         with:
-          repository: anttiharju/${{ inputs.package }}
+          repository: anttiharju/${{ inputs.repository }}
           ref: refs/tags/v${{ inputs.version }}
           path: package
           persist-credentials: false
@@ -61,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/nur-packages/pkgs/$package"
-      - name: Publish ${{ inputs.package }}
+      - name: Publish ${{ inputs.repository }}
         working-directory: nur-packages
         env:
           GIT_AUTHOR_NAME: "anttiharju[bot]"
