@@ -11,10 +11,6 @@ on:
         type: string
         required: true
 
-concurrency:
-  group: package
-  queue: max
-
 permissions: {}
 
 env:
@@ -25,9 +21,13 @@ jobs:
   update:
     name: ${{ inputs.package }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: package
+      queue: max
     permissions:
       contents: write
-      actions: write
+    outputs:
+      sha: ${{ steps.publish.outputs.sha }}
     container:
       image: ghcr.io/${{ github.repository_owner }}/${{ inputs.package }}-ci:latest
     steps:
@@ -53,17 +53,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/target/pkgs/$package"
       - name: Publish package
+        id: publish
         working-directory: target
         env:
-          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: "anttiharju[bot]"
+          GIT_AUTHOR_EMAIL: "anttiharju[bot]@users.noreply.github.com"
+          GIT_COMMITTER_NAME: "anttiharju[bot]"
+          GIT_COMMITTER_EMAIL: "anttiharju[bot]@users.noreply.github.com"
         run: |
           git add flake.lock "pkgs/$package"
           if git diff --cached --quiet; then
             echo "Package is up to date"
             exit 0
           fi
-          git -c user.name='anttiharju[bot]' -c user.email='anttiharju[bot]@users.noreply.github.com' \
-            commit -m "$package $version"
+          git commit -m "$package $version"
           git push origin HEAD:main
-          # A push with GITHUB_TOKEN does not trigger the cache build.
-          gh workflow run build.yml --ref main
+          git log -1 --format='sha=%H' >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: update
+    if: needs.update.outputs.sha != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+    with:
+      sha: ${{ needs.update.outputs.sha }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}

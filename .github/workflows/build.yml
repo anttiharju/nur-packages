@@ -8,6 +8,15 @@ on:
     # rebuild everyday at 7:00
     - cron: "0 7 * * *"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit to build
+        type: string
+        required: true
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: true
 jobs:
   tests:
     name: ${{ matrix.nixpkgs }} ${{ matrix.runner }}
@@ -43,6 +52,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
       - name: Install nix
         uses: cachix/install-nix-action@v32
         with:
