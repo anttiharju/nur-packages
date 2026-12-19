@@ -27,15 +27,24 @@ jobs:
     container:
       image: ghcr.io/${{ github.repository_owner }}/${{ inputs.repository }}-ci:latest
     steps:
+      - name: Create read token
+        id: read
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.ANTTIHARJU_BOT_ID }}
+          private-key: ${{ secrets.ANTTIHARJU_BOT_PRIVATE_KEY }}
+          repositories: ${{ inputs.repository }}
+          permission-contents: read
       - name: Checkout ${{ inputs.repository }}
         uses: actions/checkout@v7
         with:
           repository: anttiharju/${{ inputs.repository }}
           ref: refs/tags/v${{ inputs.version }}
           path: package
+          token: ${{ steps.read.outputs.token }}
           persist-credentials: false
       - name: Create push token
-        id: bot
+        id: push
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.ANTTIHARJU_BOT_ID }}
@@ -46,7 +55,7 @@ jobs:
         with:
           ref: main
           path: nur-packages
-          token: ${{ steps.bot.outputs.token }}
+          token: ${{ steps.push.outputs.token }}
           persist-credentials: true
       - working-directory: nur-packages
         env:
@@ -55,7 +64,7 @@ jobs:
       - name: Render package
         working-directory: package
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.read.outputs.token }}
           package: ${{ inputs.repository }}
         run: .release/render.sh nur-packages --output "../nur-packages/pkgs/$package"
       - name: Publish ${{ inputs.repository }}
