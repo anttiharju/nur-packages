@@ -31,11 +31,12 @@ jobs:
     container:
       image: ghcr.io/${{ github.repository_owner }}/${{ inputs.package }}-ci:latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout ${{ inputs.package }}
+        uses: actions/checkout@v7
         with:
           repository: anttiharju/${{ inputs.package }}
           ref: refs/tags/v${{ inputs.version }}
-          path: source
+          path: package
           persist-credentials: false
       - name: Create push token
         id: bot
@@ -44,24 +45,25 @@ jobs:
           client-id: ${{ vars.ANTTIHARJU_BOT_ID }}
           private-key: ${{ secrets.ANTTIHARJU_BOT_PRIVATE_KEY }}
           permission-contents: write
-      - uses: actions/checkout@v7
+      - name: Checkout nur-packages
+        uses: actions/checkout@v7
         with:
           ref: main
-          path: target
+          path: nur-packages
           token: ${{ steps.bot.outputs.token }}
           persist-credentials: true
       - name: Update flake inputs
-        working-directory: target
+        working-directory: nur-packages
         env:
           NIX_CONFIG: "access-tokens = github.com=${{ github.token }}"
         run: nix flake update
       - name: Render package
-        working-directory: source
+        working-directory: package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/target/pkgs/$package"
+        run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/nur-packages/pkgs/$package"
       - name: Publish package
-        working-directory: target
+        working-directory: nur-packages
         env:
           GIT_AUTHOR_NAME: "anttiharju[bot]"
           GIT_AUTHOR_EMAIL: "anttiharju[bot]@users.noreply.github.com"
