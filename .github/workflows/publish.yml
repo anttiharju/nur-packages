@@ -60,7 +60,7 @@ jobs:
         working-directory: package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/nur-packages/pkgs/$package"
+        run: .release/render.sh nur-packages --output "../nur-packages/pkgs/$package"
       - name: Publish ${{ inputs.repository }}
         working-directory: nur-packages
         env:
