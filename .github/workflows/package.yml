@@ -11,6 +11,10 @@ on:
         type: string
         required: true
 
+concurrency:
+  group: package
+  queue: max
+
 permissions: {}
 
 env:
@@ -21,13 +25,9 @@ jobs:
   update:
     name: ${{ inputs.package }}
     runs-on: ubuntu-latest
-    concurrency:
-      group: package
-      queue: max
+    environment: release
     permissions:
-      contents: write
-    outputs:
-      sha: ${{ steps.publish.outputs.sha }}
+      contents: read
     container:
       image: ghcr.io/${{ github.repository_owner }}/${{ inputs.package }}-ci:latest
     steps:
@@ -37,10 +37,18 @@ jobs:
           ref: refs/tags/v${{ inputs.version }}
           path: source
           persist-credentials: false
+      - name: Create push token
+        id: bot
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.ANTTIHARJU_BOT_ID }}
+          private-key: ${{ secrets.ANTTIHARJU_BOT_PRIVATE_KEY }}
+          permission-contents: write
       - uses: actions/checkout@v7
         with:
           ref: main
           path: target
+          token: ${{ steps.bot.outputs.token }}
           persist-credentials: true
       - name: Update flake inputs
         working-directory: target
@@ -53,7 +61,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .release/render.sh nur-packages --output "$GITHUB_WORKSPACE/target/pkgs/$package"
       - name: Publish package
-        id: publish
         working-directory: target
         env:
           GIT_AUTHOR_NAME: "anttiharju[bot]"
@@ -68,15 +75,3 @@ jobs:
           fi
           git commit -m "$package $version"
           git push origin HEAD:main
-          git log -1 --format='sha=%H' >> "$GITHUB_OUTPUT"
-
-  build:
-    needs: update
-    if: needs.update.outputs.sha != ''
-    permissions:
-      contents: read
-    uses: ./.github/workflows/build.yml
-    with:
-      sha: ${{ needs.update.outputs.sha }}
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
